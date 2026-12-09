@@ -9,7 +9,28 @@
     <title>Islamic Adventure - Journey of Light</title>
   </head>
   <body>
+    <div id="boot">Memuat Islamic Adventure...</div>
     <div id="app"></div>
+    <script>
+      // Penampil galat: kalau ada error saat memuat, halaman tidak lagi
+      // diam-diam kosong - pesannya tampil di layar.
+      window.__showFatal = function (msg) {
+        var box = document.getElementById('fatal');
+        if (!box) {
+          box = document.createElement('pre');
+          box.id = 'fatal';
+          document.body.appendChild(box);
+        }
+        box.textContent = String(msg);
+      };
+      window.addEventListener('error', function (e) {
+        window.__showFatal('Error: ' + (e.message || '?') + '\n' + (e.filename || '') + ':' + (e.lineno || ''));
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e.reason;
+        window.__showFatal('Promise ditolak: ' + (r && (r.stack || r.message) || r));
+      });
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

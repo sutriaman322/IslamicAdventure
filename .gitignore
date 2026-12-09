@@ -26,3 +26,24 @@ dist-ssr
 # Local backup files
 *.bak
 .aider*
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Local backups
+*.bak
+*.backup
+*.before-*
+*.old
+
+# Android build outputs
+.gradle/
+.cxx/
+android/.gradle/
+android/build/
+android/app/build/

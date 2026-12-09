@@ -1,6 +1,9 @@
 :root {
   --sky: #87ceeb;
   --ground: #79a85a;
+  --ink: #0c2028;
+  --gold: #d9a441;
+  --cream: #fff5df;
 }
 
 * {
@@ -27,6 +30,10 @@ body,
 
 #app {
   position: relative;
+  /* Keep a touch drag that starts over an overlay from scrolling the
+     page; the overlays themselves are pointer-events: none, so the
+     gesture still reaches the canvas underneath. */
+  touch-action: none;
 }
 
 canvas {
@@ -35,4 +42,588 @@ canvas {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* HUD */
+
+.hud {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top, 0px));
+  left: max(16px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(12, 32, 40, 0.55);
+  border: 1px solid rgba(217, 164, 65, 0.55);
+  color: var(--cream);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.hud-label {
+  text-transform: uppercase;
+  opacity: 0.75;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+
+.hud-count {
+  font-weight: 700;
+  color: #ffd98a;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(12, 32, 40, 0.4);
+  color: rgba(255, 245, 223, 0.85);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.hud-banner {
+  position: absolute;
+  left: 50%;
+  bottom: calc(22% + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 12px);
+  padding: 14px 28px;
+  border-radius: 14px;
+  background: rgba(12, 32, 40, 0.62);
+  border: 1px solid rgba(217, 164, 65, 0.7);
+  color: var(--cream);
+  font-size: 18px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.hud-banner.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* KUIS SEJARAH: penghitung tingkat dan pesan singkat */
+
+.hud-level {
+  padding-left: 10px;
+  border-left: 1px solid rgba(217, 164, 65, 0.45);
+  color: rgba(255, 240, 205, 0.92);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.hud-toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(9% + env(safe-area-inset-bottom, 0px));
+  max-width: min(560px, calc(100% - 32px));
+  transform: translate(-50%, 10px);
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: rgba(12, 32, 40, 0.78);
+  border: 1px solid rgba(217, 164, 65, 0.6);
+  color: var(--cream);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.hud-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.hud-hint {
+  position: absolute;
+  left: 50%;
+  top: max(64px, calc(env(safe-area-inset-top, 0px) + 56px));
+  transform: translate(-50%, -6px);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(12, 32, 40, 0.72);
+  border: 1px solid rgba(217, 164, 65, 0.5);
+  color: var(--cream);
+  font-size: 13px;
+  text-align: center;
+  max-width: calc(100% - 40px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.hud-hint.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* VIRTUAL JOYSTICK (touch devices only) */
+
+.joystick {
+  position: absolute;
+  left: max(20px, env(safe-area-inset-left, 0px));
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: rgba(12, 32, 40, 0.18);
+  border: 1px solid rgba(255, 245, 223, 0.22);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 2;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.joystick.is-active {
+  background: rgba(12, 32, 40, 0.3);
+  border-color: rgba(217, 164, 65, 0.5);
+}
+
+.joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 245, 223, 0.62);
+  border: 1px solid rgba(217, 164, 65, 0.6);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Phones, either way up. */
+@media (max-width: 640px) {
+  .hud-hint {
+    left: auto;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    transform: none;
+    max-width: 46vw;
+    padding: 5px 10px;
+    font-size: 10px;
+    line-height: 1.35;
+    white-space: normal;
+    text-align: right;
+  }
+
+  .hud-banner {
+    bottom: calc(34% + env(safe-area-inset-bottom, 0px));
+    font-size: 15px;
+    padding: 12px 20px;
+  }
+
+  .joystick {
+    left: max(14px, env(safe-area-inset-left, 0px));
+    bottom: max(14px, env(safe-area-inset-bottom, 0px));
+    width: 96px;
+    height: 96px;
+  }
+
+  .joystick-knob {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* Portrait: the vertical axis is plentiful, so the HUD is pulled in a
+   little tighter and the hint is kept well clear of the joystick's
+   column on the left. The wider camera FOV is set in main.js. */
+@media (orientation: portrait) and (max-width: 640px) {
+  .hud {
+    gap: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .hud-label {
+    font-size: 10px;
+  }
+
+  .hud-hint {
+    max-width: 52vw;
+  }
+
+  .hud-banner {
+    bottom: calc(40% + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Short landscape: height is now the scarce axis, so the stick shrinks
+   and the hint - the one overlay that cannot earn its space - goes.
+   The 500px cut-off deliberately covers modern phones: an iPhone 14
+   Pro Max is 430px tall on its side, which the old 420px rule missed.
+   This block sits last so it beats the phone rules above it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud {
+    top: max(10px, env(safe-area-inset-top, 0px));
+    left: max(10px, env(safe-area-inset-left, 0px));
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .joystick {
+    left: max(12px, env(safe-area-inset-left, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    width: 76px;
+    height: 76px;
+  }
+
+  .joystick-knob {
+    width: 30px;
+    height: 30px;
+  }
+
+  .hud-hint {
+    display: none;
+  }
+
+  .hud-banner {
+    bottom: calc(50% + env(safe-area-inset-bottom, 0px));
+    font-size: 14px;
+    padding: 10px 16px;
+  }
+}
+
+/* KUIS "TEBAK AYAT" */
+
+.quiz {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(14px, env(safe-area-inset-top, 0px)) 14px
+           max(14px, env(safe-area-inset-bottom, 0px));
+  background: rgba(6, 18, 24, 0.58);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.quiz[hidden] {
+  display: none;
+}
+
+.quiz.is-visible {
+  opacity: 1;
+}
+
+.quiz-card {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  padding: 18px 18px 16px;
+  border-radius: 18px;
+  background: rgba(12, 32, 40, 0.94);
+  border: 1px solid rgba(217, 164, 65, 0.6);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+  color: var(--cream);
+}
+
+.quiz-eyebrow {
+  margin: 0 0 10px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(217, 164, 65, 0.9);
+}
+
+/* Ayat tampil utuh, satu ayat penuh, tanpa dipotong. */
+.quiz-ayah {
+  margin: 0 0 10px;
+  font-family: 'Noto Naskh Arabic', 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+  font-size: clamp(21px, 5.6vw, 27px);
+  line-height: 2;
+  text-align: right;
+  color: #fff8e6;
+}
+
+.quiz-translation {
+  margin: 0 0 16px;
+  padding-left: 10px;
+  border-left: 2px solid rgba(217, 164, 65, 0.45);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: rgba(255, 245, 223, 0.88);
+}
+
+.quiz-question {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(255, 245, 223, 0.92);
+}
+
+.quiz-options {
+  display: grid;
+  gap: 8px;
+}
+
+.quiz-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 245, 223, 0.22);
+  background: rgba(255, 245, 223, 0.06);
+  color: var(--cream);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.quiz-option:hover:not(:disabled),
+.quiz-option:focus-visible {
+  border-color: rgba(217, 164, 65, 0.85);
+  background: rgba(217, 164, 65, 0.14);
+  outline: none;
+}
+
+.quiz-option:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.quiz-option.is-correct {
+  opacity: 1;
+  border-color: #7fd39a;
+  background: rgba(63, 160, 90, 0.28);
+}
+
+.quiz-option.is-wrong {
+  opacity: 1;
+  border-color: #e08a80;
+  background: rgba(190, 70, 60, 0.26);
+}
+
+.quiz-option-name {
+  font-weight: 600;
+}
+
+.quiz-option-arabic {
+  font-family: 'Noto Naskh Arabic', 'Amiri', 'Scheherazade New', serif;
+  font-size: 15px;
+  color: rgba(255, 245, 223, 0.72);
+}
+
+.quiz-feedback {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  min-height: 0;
+}
+
+.quiz-feedback.is-correct {
+  color: #9be0b1;
+}
+
+.quiz-feedback.is-wrong {
+  color: #f0b2a8;
+}
+
+.quiz-next {
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #241a05;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.quiz-next[hidden] {
+  display: none;
+}
+
+.quiz-next:focus-visible {
+  outline: 2px solid #fff5df;
+  outline-offset: 2px;
+}
+
+/* Atribusi sumber selalu terlihat di panel, bukan disembunyikan. */
+.quiz-source {
+  margin: 14px 0 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: rgba(255, 245, 223, 0.55);
+}
+
+/* RINGKASAN AKHIR */
+
+.hud-summary {
+  position: absolute;
+  left: 50%;
+  bottom: calc(6% + env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(440px, calc(100vw - 28px));
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(12, 32, 40, 0.78);
+  border: 1px solid rgba(217, 164, 65, 0.65);
+  color: var(--cream);
+  text-align: center;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.hud-summary.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+.hud-summary-score {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.hud-summary-source {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: rgba(255, 245, 223, 0.6);
+}
+
+.hud-restart {
+  padding: 9px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 164, 65, 0.8);
+  background: rgba(217, 164, 65, 0.12);
+  color: #ffd98a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hud-restart:hover,
+.hud-restart:focus-visible {
+  background: rgba(217, 164, 65, 0.24);
+  outline: none;
+}
+
+/* Layar pendek: kartu soal dipadatkan agar tombol tidak keluar layar. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .quiz {
+    align-items: flex-start;
+  }
+
+  .quiz-card {
+    padding: 12px 14px;
+    max-height: calc(100dvh - 16px);
+  }
+
+  .quiz-ayah {
+    font-size: 18px;
+    line-height: 1.85;
+    margin-bottom: 6px;
+  }
+
+  .quiz-translation {
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  .quiz-option {
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+
+  .quiz-source {
+    margin-top: 9px;
+    font-size: 9px;
+  }
+
+  .hud-summary {
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    padding: 10px 14px;
+  }
+}
+
+/* Layar tunggu + penampil galat (dipasang dari index.html) */
+#boot {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 15px/1.4 system-ui, sans-serif;
+  color: #2f6f6a;
+  background: #eef7f4;
+  z-index: 5;
+}
+
+#fatal {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  max-height: 55vh;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px;
+  font: 12px/1.45 monospace;
+  color: #fff;
+  background: #b3261e;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  z-index: 9999;
 }
